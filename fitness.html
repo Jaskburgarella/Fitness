@@ -2,7 +2,7 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title>Fitness Posture Guide - Animated</title>
+    <title>Fitness Posture Guide - Final</title>
     <script src="./aframe-min.js"></script>
     <script src="./aframe-ar-nft.js"></script>
     <script src="./jquery-3.5.1.js"></script>
@@ -135,26 +135,19 @@
         arjs="trackingMethod: best; sourceType: webcam; debugUIEnabled: false;"
     >
         <a-entity camera position="0 1.6 0"></a-entity>
-
-        <!-- Contenitore Animato -->
-        <a-entity id="posture-group" visible="false" position="0.1 1.2 -5">
-            <!-- La sagoma verrà costruita dinamicamente via JS per gestire le proporzioni -->
-        </a-entity>
-
+        <a-entity id="posture-group" visible="false" position="0.1 1.2 -5"></a-entity>
     </a-scene>
 
     <script>
         let animationInterval;
         let currentFrame = 0;
         
-        // Nuovi Frame con fisica del baricentro bilanciata (senza pesi sulle spalle)
-        // hShift: spostamento bacino indietro, bLean: inclinazione busto avanti, kFlex: piegamento ginocchia
         const frames = [
             { name: "1. POSIZIONE ERETTA", hShift: 0, bLean: 0, kFlex: 0, armExt: 0.1 },
-            { name: "2. DISCESA CONTROLLATA", hShift: -0.15, bLean: 15, kFlex: 30, armExt: 0.3 },
-            { name: "3. SQUAT PARALLELO", hShift: -0.35, bLean: 30, kFlex: 60, armExt: 0.5 },
-            { name: "4. SQUAT PROFONDO", hShift: -0.5, bLean: 45, kFlex: 95, armExt: 0.6 },
-            { name: "5. RITORNO IN SPINTA", hShift: -0.2, bLean: 20, kFlex: 40, armExt: 0.4 }
+            { name: "2. DISCESA", hShift: -0.15, bLean: 15, kFlex: 25, armExt: 0.3 },
+            { name: "3. QUASI PARALLELO", hShift: -0.30, bLean: 30, kFlex: 50, armExt: 0.45 },
+            { name: "4. SQUAT PARALLELO (OK!)", hShift: -0.45, bLean: 45, kFlex: 75, armExt: 0.6 },
+            { name: "5. RISALITA", hShift: -0.25, bLean: 20, kFlex: 35, armExt: 0.4 }
         ];
 
         function buildStickFigure(height, weight) {
@@ -163,90 +156,59 @@
 
             const h = height / 100;
             const headSize = h / 8;
-            const torsoLen = h * 0.38; // Proporzione busto
-            const thighLen = h * 0.26; // Proporzione femore
-            const shinLen = h * 0.24;  // Proporzione tibia
+            const torsoLen = h * 0.38;
+            const thighLen = h * 0.28;
+            const shinLen = h * 0.24;
             const armLen = h * 0.33;
-            const thickness = 0.05 + (weight/1500); // Spessore basato sul peso
+            const thickness = 0.05 + (weight/1500); 
 
             group.innerHTML = `
-                <a-text id="label" value="MANTIENI IL BARICENTRO SUL MEDIO-PIEDE" position="0 1.6 0" scale="0.25 0.25 0.25" align="center" color="cyan"></a-text>
-                
-                <a-sphere id="head" color="cyan" radius="${headSize/1.8}"></a-sphere>
-                
-                <!-- Busto -->
+                <a-text id="label" value="SCHIENA NEUTRA - SQUAT PARALLELO" position="0 1.7 0" scale="0.25 0.25 0.25" align="center" color="cyan"></a-text>
+                <a-sphere id="head" color="white" radius="${headSize/1.8}"></a-sphere>
                 <a-entity id="torso" geometry="primitive: box; width:${torsoLen}; height:${thickness}; depth:${thickness}" material="color: cyan"></a-entity>
-                
-                <!-- Braccia Contrappeso -->
-                <a-entity id="arms" geometry="primitive: box; width:${armLen}; height:${thickness*0.7}; depth:${thickness*0.7}" material="color: cyan"></a-entity>
-                
-                <!-- Gambe -->
+                <a-sphere id="joint-shoulders" color="cyan" radius="${thickness*1.1}"></a-sphere>
+                <a-entity id="arms" geometry="primitive: box; width:${armLen}; height:${thickness*0.7}; depth:${thickness*0.7}" material="color: white"></a-entity>
                 <a-sphere id="joint-hips" color="yellow" radius="${thickness*1.1}"></a-sphere>
                 <a-entity id="thighs" geometry="primitive: box; width:${thighLen}; height:${thickness}; depth:${thickness}" material="color: yellow"></a-entity>
-                
                 <a-sphere id="joint-knees" color="yellow" radius="${thickness*1.1}"></a-sphere>
                 <a-entity id="shins" geometry="primitive: box; width:${shinLen}; height:${thickness}; depth:${thickness}" material="color: yellow"></a-entity>
-                
-                <a-sphere id="joint-ankles" color="white" radius="${thickness}"></a-sphere>
-                <a-entity id="feet" geometry="primitive: box; width:${h*0.15}; height:${thickness*0.8}; depth:${thickness*0.8}" material="color: white"></a-entity>
+                <a-sphere id="joint-ankles" color="white" radius="${thickness*0.6}"></a-sphere>
+                <a-entity id="feet" geometry="primitive: box; width:${h*0.18}; height:${thickness*0.8}; depth:${thickness*0.8}" material="color: white"></a-entity>
             `;
         }
 
         function updateAnimation(height) {
             const h = height / 100;
             const torsoLen = h * 0.38;
-            const thighLen = h * 0.26;
+            const thighLen = h * 0.28;
             const shinLen = h * 0.24;
-            const armLen = h * 0.33;
-            
             const f = frames[currentFrame];
             document.getElementById('frame-name').innerText = f.name;
 
-            // ANCORAGGIO: I piedi sono fissi a terra (0,0,0 nel sistema locale del gruppo)
-            const ankleX = 0; 
-            const ankleY = 0;
-
-            // 1. Calcolo Ginocchia (avanzano leggermente nello squat)
-            const kneeAngle = (f.kFlex * 0.4) * Math.PI / 180; // Inclinazione tibia avanti
+            const ankleX = 0; const ankleY = 0;
+            const kneeAngle = (f.kFlex * 0.4) * Math.PI / 180;
             const kX = ankleX + Math.sin(kneeAngle) * shinLen;
             const kY = ankleY + Math.cos(kneeAngle) * shinLen;
-
-            // 2. Calcolo Bacino (arretra secondo hShift)
             const hX = kX + f.hShift * (height/175); 
-            const hY = kY - Math.sin(Math.acos(Math.abs(f.hShift/thighLen) || 0)) * 0; // Semplifichiamo l'altezza bacino
-            // Per lo squat reale, Y del bacino dipende dalla lunghezza della coscia e dalla posizione del ginocchio
-            const hipY = kY - (f.kFlex > 0 ? (f.kFlex/100)*0.1 : 0); // Abbassamento bacino
+            const hipY = kY - (f.kFlex/100)*0.1;
 
-            // 3. Calcolo Spalle e Testa (Il busto ruota avanti per bilanciare)
             const backAngleRad = f.bLean * Math.PI / 180;
             const shoulderX = hX + Math.sin(backAngleRad) * torsoLen;
             const shoulderY = hipY + Math.cos(backAngleRad) * torsoLen;
 
-            // Aggiorna Elementi
-            document.getElementById('head').setAttribute('position', `${shoulderX + 0.05} ${shoulderY + 0.1} 0`);
-            
-            const torso = document.getElementById('torso');
-            torso.setAttribute('position', `${(hX + shoulderX)/2} ${(hipY + shoulderY)/2} 0`);
-            torso.setAttribute('rotation', `0 0 ${90 - f.bLean}`);
-
-            const arms = document.getElementById('arms');
-            arms.setAttribute('position', `${shoulderX + f.armExt/2} ${shoulderY - 0.05} 0`);
-            
-            const thighs = document.getElementById('thighs');
-            thighs.setAttribute('position', `${(hX + kX)/2} ${(hipY + kY)/2} 0`);
-            const thighRot = Math.atan2(hipY - kY, hX - kX) * 180 / Math.PI;
-            thighs.setAttribute('rotation', `0 0 ${thighRot}`);
-
-            const shins = document.getElementById('shins');
-            shins.setAttribute('position', `${(kX + ankleX)/2} ${(kY + ankleY)/2} 0`);
-            const shinRot = Math.atan2(kY - ankleY, kX - ankleX) * 180 / Math.PI;
-            shins.setAttribute('rotation', `0 0 ${shinRot}`);
-
-            // Giunzioni
+            document.getElementById('torso').setAttribute('position', `${(hX + shoulderX)/2} ${(hipY + shoulderY)/2} 0`);
+            document.getElementById('torso').setAttribute('rotation', `0 0 ${90 - f.bLean}`);
+            document.getElementById('joint-shoulders').setAttribute('position', `${shoulderX} ${shoulderY} 0`);
+            document.getElementById('head').setAttribute('position', `${shoulderX + 0.05} ${shoulderY + 0.12} 0`);
+            document.getElementById('arms').setAttribute('position', `${shoulderX + f.armExt/2} ${shoulderY} 0`);
+            document.getElementById('thighs').setAttribute('position', `${(hX + kX)/2} ${(hipY + kY)/2} 0`);
+            document.getElementById('thighs').setAttribute('rotation', `0 0 ${Math.atan2(hipY - kY, hX - kX) * 180 / Math.PI}`);
+            document.getElementById('shins').setAttribute('position', `${(kX + ankleX)/2} ${(kY + ankleY)/2} 0`);
+            document.getElementById('shins').setAttribute('rotation', `0 0 ${Math.atan2(kY - ankleY, kX - ankleX) * 180 / Math.PI}`);
             document.getElementById('joint-hips').setAttribute('position', `${hX} ${hipY} 0`);
             document.getElementById('joint-knees').setAttribute('position', `${kX} ${kY} 0`);
             document.getElementById('joint-ankles').setAttribute('position', `${ankleX} ${ankleY} 0`);
-            document.getElementById('feet').setAttribute('position', `${ankleX + 0.05} ${ankleY - 0.02} 0`);
+            document.getElementById('feet').setAttribute('position', `${ankleX + 0.08} ${ankleY - 0.02} 0`);
 
             currentFrame = (currentFrame + 1) % frames.length;
         }
@@ -254,14 +216,11 @@
         function startExercise(type) {
             const h = parseInt(document.getElementById('user-height').value);
             const w = parseInt(document.getElementById('user-weight').value);
-            
             buildStickFigure(h, w);
-            
             $('#menu-container').hide();
             $('#ui-overlay').show();
             $('#status-indicator').show();
             document.getElementById('posture-group').setAttribute('visible', 'true');
-
             currentFrame = 0;
             updateAnimation(h);
             animationInterval = setInterval(() => updateAnimation(h), 2000);
