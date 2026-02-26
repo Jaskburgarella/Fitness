@@ -2,37 +2,29 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title>Fitness Posture Guide - Safe & Final</title>
+    <title>Gym Posture Guide - Safe & Solid</title>
     <script src="./aframe-min.js"></script>
     <script src="./aframe-ar-nft.js"></script>
     <script src="./jquery-3.5.1.js"></script>
     <style>
         body { margin: 0; overflow: hidden; font-family: 'Roboto', sans-serif; background-color: #000; }
-        
         #menu-container {
-            position: absolute;
-            top: 0; left: 0; width: 100%; height: 100%;
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
             background: rgba(0, 0, 0, 0.9);
             display: flex; flex-direction: column; justify-content: center; align-items: center;
             z-index: 9999; color: white;
         }
-
         .menu-title { font-size: 28px; margin-bottom: 20px; text-transform: uppercase; letter-spacing: 2px; text-align: center; }
         .input-group { margin-bottom: 15px; text-align: center; }
         .input-group label { display: block; margin-bottom: 5px; font-size: 14px; color: #ccc; }
         .input-group input { padding: 10px; border-radius: 10px; border: 1px solid white; background: #222; color: white; width: 120px; text-align: center; font-size: 16px; }
-        .exercise-btn { width: 220px; padding: 12px; margin: 8px; background: #464444; color: white; border: 2px solid white; border-radius: 20px; font-size: 16px; cursor: pointer; transition: all 0.3s; text-align: center; }
+        .exercise-btn { width: 240px; padding: 15px; margin: 10px; background: #464444; color: white; border: 2px solid white; border-radius: 25px; font-size: 18px; cursor: pointer; transition: all 0.3s; text-align: center; }
         .exercise-btn:hover { background: white; color: #464444; }
-
         #ui-overlay { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); z-index: 500; display: none; gap: 10px; }
         .ui-btn { padding: 12px 25px; color: white; border: 2px solid white; border-radius: 25px; font-size: 14px; cursor: pointer; font-weight: bold; }
         .back-btn { background: rgba(255, 0, 0, 0.7); }
         .pause-btn { background: rgba(255, 165, 0, 0.7); }
-
-        #status-indicator {
-            position: absolute; top: 20px; left: 20px; color: cyan; font-weight: bold; z-index: 500; display: none;
-            background: rgba(0,0,0,0.5); padding: 10px; border-radius: 5px;
-        }
+        #status-indicator { position: absolute; top: 20px; left: 20px; color: cyan; font-weight: bold; z-index: 500; display: none; background: rgba(0,0,0,0.5); padding: 10px; border-radius: 5px; }
     </style>
 </head>
 <body style="margin: 0px; overflow: hidden;">
@@ -49,9 +41,10 @@
             <label>Peso (kg)</label>
             <input type="number" id="user-weight" value="75">
         </div>
-        <div class="exercise-btn" onclick="startExercise('squat')">Inizia Squat Animato</div>
+        <div class="exercise-btn" onclick="startExercise('squat')">Squat Animato</div>
+        <div class="exercise-btn" onclick="startExercise('plank')">Plank (Profilo)</div>
         <div style="margin-top: 20px; font-size: 12px; opacity: 0.7; text-align: center; max-width: 300px; color: #ff5555;">
-            IMPORTANTE: Allinea la tua schiena a quella celeste. Se senti dolore, fermati immediatamente.
+            IMPORTANTE: Allinea il tuo corpo alla sagoma. Se senti dolore, fermati immediatamente.
         </div>
     </div>
 
@@ -62,7 +55,6 @@
 
     <a-scene id="fitness-scene" vr-mode-ui="enabled: false;" renderer="logarithmicDepthBuffer: true;" embedded arjs="trackingMethod: best; sourceType: webcam; debugUIEnabled: false;">
         <a-entity camera position="0 1.6 0"></a-entity>
-        <!-- Spostato a sinistra X=-0.2 e abbassato a Y=1.0 -->
         <a-entity id="posture-group" visible="false" position="-0.2 1.0 -5"></a-entity>
     </a-scene>
 
@@ -70,13 +62,21 @@
         let animationInterval;
         let currentFrame = 0;
         let isPaused = false;
+        let currentType = 'squat';
         
-        const frames = [
+        const squatFrames = [
             { name: "1. POSIZIONE ERETTA", hShift: 0, bLean: 0, kFlex: 0, armExt: 0.15 },
             { name: "2. DISCESA", hShift: -0.15, bLean: 15, kFlex: 25, armExt: 0.35 },
             { name: "3. QUASI PARALLELO", hShift: -0.32, bLean: 32, kFlex: 55, armExt: 0.55 },
-            { name: "4. SQUAT PARALLELO (OK!)", hShift: -0.48, bLean: 45, kFlex: 80, armExt: 0.70 },
+            { name: "4. SQUAT PARALLELO (OK!)", hShift: -0.48, bLean: 45, kFlex: 72, armExt: 0.70 },
             { name: "5. RISALITA", hShift: -0.25, bLean: 22, kFlex: 40, armExt: 0.45 }
+        ];
+
+        const plankFrames = [
+            { name: "PLANK: 1. TENUTA", core: 0 },
+            { name: "PLANK: 2. CORE ATTIVO", core: 0.05 },
+            { name: "PLANK: 3. LINEA RETTA", core: 0 },
+            { name: "PLANK: 4. TENUTA", core: 0 }
         ];
 
         function togglePause() {
@@ -98,30 +98,33 @@
             }
         }
 
-        function buildStickFigure(height, weight) {
+        function buildMannequin(height, weight) {
             const group = document.getElementById('posture-group');
             group.innerHTML = ''; 
-            // Rimpicciolito di 1/8 (7/8 del valore originale)
             const h = (height / 100) * 0.875;
             const headSize = h / 8;
             const torsoLen = h * 0.40;
             const thighLen = h * 0.30;
             const shinLen = h * 0.25;
             const armLen = h * 0.35;
-            const thickness = 0.05 + (weight/1500); 
+            const baseThick = 0.05 + (weight/1500);
+            const torsoThick = baseThick * 1.8;
+            const limbThick = baseThick * 0.9;
 
             group.innerHTML = `
-                <a-text id="label" value="MANTIENI SCHIENA DRITTA" position="0 1.8 0" scale="0.25 0.25 0.25" align="center" color="cyan"></a-text>
-                <a-sphere id="head" color="white" radius="${headSize/1.8}"></a-sphere>
-                <a-entity id="torso" geometry="primitive: box; width:${torsoLen}; height:${thickness}; depth:${thickness}" material="color: cyan"></a-entity>
-                <a-sphere id="joint-shoulders" color="cyan" radius="${thickness*1.1}"></a-sphere>
-                <a-entity id="arms" geometry="primitive: box; width:${armLen}; height:${thickness*0.7}; depth:${thickness*0.7}" material="color: white"></a-entity>
-                <a-sphere id="joint-hips" color="yellow" radius="${thickness*1.1}"></a-sphere>
-                <a-entity id="thighs" geometry="primitive: box; width:${thighLen}; height:${thickness}; depth:${thickness}" material="color: yellow"></a-entity>
-                <a-sphere id="joint-knees" color="yellow" radius="${thickness*1.1}"></a-sphere>
-                <a-entity id="shins" geometry="primitive: box; width:${shinLen}; height:${thickness}; depth:${thickness}" material="color: yellow"></a-entity>
-                <a-sphere id="joint-ankles" color="white" radius="${thickness*0.6}"></a-sphere>
-                <a-entity id="feet" geometry="primitive: box; width:${h*0.20}; height:${thickness*0.8}; depth:${thickness*0.8}" material="color: white"></a-entity>
+                <a-text id="label-guide" value="ALLINEA IL CORPO" position="0 1.8 0" scale="0.25 0.25 0.25" align="center" color="cyan"></a-text>
+                <a-sphere id="head" color="white" radius="${headSize/1.4}"></a-sphere>
+                <a-entity id="torso" geometry="primitive: cylinder; height:${torsoLen}; radius:${torsoThick}" material="color: cyan; opacity: 0.7"></a-entity>
+                <a-sphere id="joint-shoulders" color="cyan" radius="${torsoThick}"></a-sphere>
+                <a-entity id="arms" geometry="primitive: cylinder; height:${armLen}; radius:${limbThick*0.8}" material="color: white; opacity: 0.7"></a-entity>
+                <a-sphere id="joint-elbows" color="white" radius="${limbThick*0.8}" visible="false"></a-sphere>
+                <a-entity id="forearms" geometry="primitive: cylinder; height:${armLen/2}; radius:${limbThick*0.8}" material="color: white; opacity: 0.7" visible="false"></a-entity>
+                <a-sphere id="joint-hips" color="yellow" radius="${torsoThick*1.1}"></a-sphere>
+                <a-entity id="thighs" geometry="primitive: cylinder; height:${thighLen}; radius:${limbThick}" material="color: yellow; opacity: 0.7"></a-entity>
+                <a-sphere id="joint-knees" color="yellow" radius="${limbThick*1.2}"></a-sphere>
+                <a-entity id="shins" geometry="primitive: cylinder; height:${shinLen}; radius:${limbThick*0.9}" material="color: yellow; opacity: 0.7"></a-entity>
+                <a-sphere id="joint-ankles" color="white" radius="${limbThick*0.6}"></a-sphere>
+                <a-entity id="feet" geometry="primitive: box; width:${h*0.20}; height:${limbThick}; depth:${limbThick*1.5}" material="color: white; opacity: 0.7"></a-entity>
             `;
         }
 
@@ -130,46 +133,110 @@
             const torsoLen = h * 0.40;
             const thighLen = h * 0.30;
             const shinLen = h * 0.25;
-            const f = frames[currentFrame];
+            const armLen = h * 0.35;
+            const f = (currentType === 'squat') ? squatFrames[currentFrame] : plankFrames[currentFrame];
             document.getElementById('frame-name').innerText = f.name;
 
-            const ankleX = 0; const ankleY = 0;
-            const kneeAngleRad = (f.kFlex * 0.2) * Math.PI / 180;
-            const kX = ankleX + Math.sin(kneeAngleRad) * shinLen;
-            const kY = ankleY + Math.cos(kneeAngleRad) * shinLen;
-            const hX = kX + (f.hShift * (height/175)); 
-            const deltaX = Math.abs(hX - kX);
-            const safeDeltaX = Math.min(deltaX, thighLen * 0.99); 
-            const hipY = kY + Math.sqrt(Math.pow(thighLen, 2) - Math.pow(safeDeltaX, 2));
-            const backAngleRad = f.bLean * Math.PI / 180;
-            const shoulderX = hX + Math.sin(backAngleRad) * torsoLen;
-            const shoulderY = hipY + Math.cos(backAngleRad) * torsoLen;
+            if (currentType === 'squat') {
+                document.getElementById('forearms').setAttribute('visible', 'false');
+                document.getElementById('joint-elbows').setAttribute('visible', 'false');
+                document.getElementById('arms').setAttribute('visible', 'true');
 
-            document.getElementById('torso').setAttribute('position', `${(hX + shoulderX)/2} ${(hipY + shoulderY)/2} 0`);
-            document.getElementById('torso').setAttribute('rotation', `0 0 ${90 - f.bLean}`);
-            document.getElementById('joint-shoulders').setAttribute('position', `${shoulderX} ${shoulderY} 0`);
-            document.getElementById('head').setAttribute('position', `${shoulderX + 0.05} ${shoulderY + 0.12} 0`);
-            document.getElementById('arms').setAttribute('position', `${shoulderX + f.armExt/2} ${shoulderY} 0`);
-            document.getElementById('thighs').setAttribute('position', `${(hX + kX)/2} ${(hipY + kY)/2} 0`);
-            document.getElementById('thighs').setAttribute('rotation', `0 0 ${Math.atan2(hipY - kY, hX - kX) * 180 / Math.PI}`);
-            document.getElementById('shins').setAttribute('position', `${(kX + ankleX)/2} ${(kY + ankleY)/2} 0`);
-            document.getElementById('shins').setAttribute('rotation', `0 0 ${Math.atan2(kY - ankleY, kX - ankleX) * 180 / Math.PI}`);
-            document.getElementById('joint-hips').setAttribute('position', `${hX} ${hipY} 0`);
-            document.getElementById('joint-knees').setAttribute('position', `${kX} ${kY} 0`);
-            document.getElementById('joint-ankles').setAttribute('position', `${ankleX} ${ankleY} 0`);
-            document.getElementById('feet').setAttribute('position', `${ankleX + 0.1} ${ankleY - 0.02} 0`);
+                const ankleX = 0; const ankleY = 0;
+                const kneeAngleRad = (f.kFlex * 0.2) * Math.PI / 180;
+                const kX = ankleX + Math.sin(kneeAngleRad) * shinLen;
+                const kY = ankleY + Math.cos(kneeAngleRad) * shinLen;
+                const hX = kX + (f.hShift * (height/175)); 
+                const deltaX = Math.abs(hX - kX);
+                const safeDeltaX = Math.min(deltaX, thighLen * 0.99); 
+                const hipY = kY + Math.sqrt(Math.pow(thighLen, 2) - Math.pow(safeDeltaX, 2));
+                const backAngleRad = f.bLean * Math.PI / 180;
+                const shoulderX = hX + Math.sin(backAngleRad) * torsoLen;
+                const shoulderY = hipY + Math.cos(backAngleRad) * torsoLen;
 
-            currentFrame = (currentFrame + 1) % frames.length;
+                document.getElementById('torso').setAttribute('position', `${(hX + shoulderX)/2} ${(hipY + shoulderY)/2} 0`);
+                document.getElementById('torso').setAttribute('rotation', `0 0 ${-f.bLean}`);
+                document.getElementById('joint-shoulders').setAttribute('position', `${shoulderX} ${shoulderY} 0`);
+                document.getElementById('head').setAttribute('position', `${shoulderX + 0.05} ${shoulderY + 0.15} 0`);
+                document.getElementById('arms').setAttribute('position', `${shoulderX + f.armExt/2} ${shoulderY} 0`);
+                document.getElementById('arms').setAttribute('rotation', `0 0 90`);
+                document.getElementById('thighs').setAttribute('position', `${(hX + kX)/2} ${(hipY + kY)/2} 0`);
+                document.getElementById('thighs').setAttribute('rotation', `0 0 ${Math.atan2(hipY - kY, hX - kX) * 180 / Math.PI - 90}`);
+                document.getElementById('shins').setAttribute('position', `${(kX + ankleX)/2} ${(kY + ankleY)/2} 0`);
+                document.getElementById('shins').setAttribute('rotation', `0 0 ${Math.atan2(kY - ankleY, kX - ankleX) * 180 / Math.PI - 90}`);
+                document.getElementById('joint-hips').setAttribute('position', `${hX} ${hipY} 0`);
+                document.getElementById('joint-knees').setAttribute('position', `${kX} ${kY} 0`);
+                document.getElementById('joint-ankles').setAttribute('position', `${ankleX} ${ankleY} 0`);
+                document.getElementById('feet').setAttribute('position', `${ankleX + 0.1} ${ankleY - 0.02} 0`);
+                document.getElementById('feet').setAttribute('rotation', '0 0 0');
+                currentFrame = (currentFrame + 1) % squatFrames.length;
+            } else {
+                // PLANK BIOMECHANICS
+                document.getElementById('arms').setAttribute('visible', 'true');
+                document.getElementById('forearms').setAttribute('visible', 'true');
+                document.getElementById('joint-elbows').setAttribute('visible', 'true');
+
+                const groundY = 0;
+                const footLen = h * 0.15;
+                const sY = groundY + armLen * 0.6; // Altezza spalla (omero)
+                const ankleY = groundY + (footLen * 0.5);
+                const totalBodyL = torsoLen + thighLen + shinLen;
+                const dropY = sY - ankleY;
+                const horizontalSpan = Math.sqrt(Math.pow(totalBodyL, 2) - Math.pow(dropY, 2));
+                const sX = horizontalSpan / 2.2; // Spostato leggermente a destra
+                const aX = sX - horizontalSpan;
+                const hX = sX - (torsoLen / totalBodyL) * horizontalSpan;
+                const hY = sY - (torsoLen / totalBodyL) * dropY + f.core;
+                const kX = hX - (thighLen / totalBodyL) * horizontalSpan;
+                const kY = hY - (thighLen / totalBodyL) * dropY;
+
+                // Braccia Plank
+                document.getElementById('arms').setAttribute('position', `${sX} ${groundY + (armLen*0.6)/2} 0`);
+                document.getElementById('arms').setAttribute('geometry', `primitive: cylinder; height:${armLen*0.6}; radius:0.04`);
+                document.getElementById('arms').setAttribute('rotation', `0 0 0`);
+                document.getElementById('joint-elbows').setAttribute('position', `${sX} ${groundY} 0`);
+                document.getElementById('forearms').setAttribute('position', `${sX + armLen/4} ${groundY} 0`);
+                document.getElementById('forearms').setAttribute('rotation', `0 0 90`);
+
+                document.getElementById('joint-shoulders').setAttribute('position', `${sX} ${sY} 0`);
+                document.getElementById('head').setAttribute('position', `${sX + 0.15} ${sY + 0.05} 0`);
+                const torso = document.getElementById('torso');
+                const torsoRot = Math.atan2(sY - hY, sX - hX) * 180 / Math.PI;
+                torso.setAttribute('position', `${(hX + sX)/2} ${(hY + sY)/2} 0`);
+                torso.setAttribute('rotation', `0 0 ${torsoRot - 90}`);
+                document.getElementById('joint-hips').setAttribute('position', `${hX} ${hY} 0`);
+                const thighs = document.getElementById('thighs');
+                thighs.setAttribute('position', `${(kX + hX)/2} ${(kY + hY)/2} 0`);
+                thighs.setAttribute('rotation', `0 0 ${Math.atan2(hY - kY, hX - kX) * 180 / Math.PI - 90}`);
+                document.getElementById('joint-knees').setAttribute('position', `${kX} ${kY} 0`);
+                const shins = document.getElementById('shins');
+                shins.setAttribute('position', `${(aX + kX)/2} ${(ankleY + kY)/2} 0`);
+                shins.setAttribute('rotation', `0 0 ${Math.atan2(kY - ankleY, kX - aX) * 180 / Math.PI - 90}`);
+                document.getElementById('joint-ankles').setAttribute('position', `${aX} ${ankleY} 0`);
+                const feet = document.getElementById('feet');
+                const footRot = Math.atan2(ankleY - groundY, 0.05) * 180 / Math.PI; 
+                feet.setAttribute('position', `${aX + 0.02} ${(ankleY + groundY)/2} 0`);
+                feet.setAttribute('rotation', `0 0 ${footRot + 90}`);
+
+                if(!document.getElementById('ground-line')) {
+                    const line = document.createElement('a-entity');
+                    line.id = 'ground-line';
+                    line.setAttribute('geometry', 'primitive: box; width: 4; height: 0.02; depth: 0.1');
+                    line.setAttribute('material', 'color: white; opacity: 0.4');
+                    line.setAttribute('position', `0 ${groundY} 0`);
+                    document.getElementById('posture-group').appendChild(line);
+                }
+                currentFrame = (currentFrame + 1) % plankFrames.length;
+            }
         }
 
         function startExercise(type) {
+            currentType = type;
             const h = parseInt(document.getElementById('user-height').value);
             const w = parseInt(document.getElementById('user-weight').value);
             isPaused = false;
             document.getElementById('btn-pause').innerText = "PAUSA";
-            document.getElementById('btn-pause').style.background = "rgba(255, 165, 0, 0.7)";
-            document.getElementById('pause-status').style.display = "none";
-            buildStickFigure(h, w);
+            buildMannequin(h, w);
             $('#menu-container').hide();
             $('#ui-overlay').show().css('display', 'flex');
             $('#status-indicator').show();
@@ -186,6 +253,7 @@
             $('#ui-overlay').hide();
             $('#status-indicator').hide();
             document.getElementById('posture-group').setAttribute('visible', 'false');
+            if(document.getElementById('ground-line')) document.getElementById('ground-line').remove();
         }
     </script>
 </body>
